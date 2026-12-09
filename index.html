@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutor Bahasa · Acak Giliran Siswa</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#fbbf24">
+    <style>
+        :root {
+            --bg: #ffffff; --bg-soft: #fafafa; --bg-tint: #fffbeb;
+            --text: #1a1a1a; --text-soft: #4b5563; --text-muted: #6b7280; --text-light: #9ca3af;
+            --yellow: #fbbf24; --yellow-dark: #f59e0b; --yellow-bright: #fde047; --yellow-text: #422006; --yellow-glow: rgba(251, 191, 36, 0.35);
+            --blue: #3b82f6; --blue-bright: #60a5fa; --blue-dark: #1e40af; --blue-soft: #dbeafe;
+            --green: #22c55e; --green-dark: #15803d; --green-soft: #f0fdf4;
+            --red: #ef4444; --red-dark: #b91c1c; --red-soft: #fef2f2;
+            --border-light: #e5e7eb; --border-soft-gold: rgba(251, 191, 36, 0.35);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.06); --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.08);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Fredoka', system-ui, sans-serif;
+            background: radial-gradient(circle at 15% 10%, rgba(251, 191, 36, 0.09) 0%, transparent 45%),
+                        radial-gradient(circle at 85% 90%, rgba(59, 130, 246, 0.08) 0%, transparent 45%), #ffffff;
+            color: var(--text); min-height: 100vh; padding: 20px 16px 60px;
+            display: flex; justify-content: center; align-items: flex-start; position: relative;
+        }
+        .confetti-layer { position: fixed; inset: 0; pointer-events: none; z-index: 999; }
+        .confetti { position: absolute; font-size: 26px; animation: confettiFall 1.3s ease-out forwards; }
+        @keyframes confettiFall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(640deg); opacity: 0; }
+        }
+
+        .container {
+            background: #ffffff; border-radius: 28px;
+            box-shadow: var(--shadow-lg), 0 0 0 1px rgba(251, 191, 36, 0.2);
+            padding: 32px 28px; width: 100%; max-width: 760px;
+            position: relative; border: 2px solid var(--border-soft-gold);
+        }
+        .container::before {
+            content: ''; position: absolute; top: 0; left: 24px; right: 24px; height: 4px;
+            background: linear-gradient(90deg, transparent, var(--yellow), var(--blue-bright), var(--yellow), transparent);
+            border-radius: 0 0 4px 4px;
+        }
+
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
+        }
+        .title-wrap h1 {
+            font-family: 'Baloo 2', sans-serif; font-size: 28px; font-weight: 800; line-height: 1.1;
+        }
+        .title-wrap p { font-size: 14px; color: var(--text-muted); }
+        .count-pill {
+            font-family: 'Baloo 2', sans-serif; font-size: 14px; font-weight: 700;
+            background: var(--blue-soft); color: var(--blue-dark);
+            border: 2px solid rgba(59, 130, 246, 0.3);
+            padding: 8px 16px; border-radius: 999px;
+        }
+
+        /* Spotlight Shuffle Stage */
+        .spotlight-box {
+            background: var(--bg-tint); border: 3px solid var(--yellow);
+            border-radius: 22px; padding: 24px 18px; text-align: center;
+            margin-bottom: 18px; box-shadow: 0 8px 24px var(--yellow-glow);
+        }
+        .spotlight-status {
+            font-family: 'Baloo 2', sans-serif; font-size: 13px; font-weight: 800;
+            letter-spacing: 1.5px; text-transform: uppercase; color: #92400e;
+            margin-bottom: 8px;
+        }
+        .shuffle-display {
+            min-height: 84px; display: flex; align-items: center; justify-content: center;
+            font-family: 'Baloo 2', sans-serif; font-size: 40px; font-weight: 800;
+            color: var(--blue-dark); background: #ffffff; border-radius: 18px;
+            border: 2px solid rgba(251, 191, 36, 0.45); padding: 12px 18px;
+            transition: transform 0.12s ease, background 0.25s ease;
+        }
+        .shuffle-display.shuffling {
+            animation: shuffleFlick 0.14s infinite alternate;
+            color: var(--yellow-dark);
+        }
+        @keyframes shuffleFlick {
+            0% { transform: translateY(-2px) scale(0.98); }
+            100% { transform: translateY(2px) scale(1.02); }
+        }
+        .shuffle-display.picked {
+            background: var(--green-soft); border-color: var(--green);
+            color: var(--green-dark); animation: popPicked 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popPicked {
+            0% { transform: scale(0.92); }
+            60% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .action-row {
+            display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; margin-top: 14px;
+        }
+        .btn {
+            border: none; border-radius: 16px; padding: 14px 20px;
+            font-family: 'Baloo 2', sans-serif; font-size: 18px; font-weight: 700;
+            cursor: pointer; transition: all 0.18s; display: inline-flex;
+            align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-shuffle {
+            background: linear-gradient(135deg, var(--yellow), var(--yellow-dark));
+            color: var(--yellow-text); box-shadow: 0 6px 18px var(--yellow-glow);
+        }
+        .btn-remove-picked {
+            background: linear-gradient(135deg, #f87171, var(--red));
+            color: #ffffff; box-shadow: 0 6px 16px rgba(239, 68, 68, 0.25);
+        }
+        .btn-small {
+            padding: 9px 14px; font-size: 14px; border-radius: 12px;
+        }
+        .btn-blue {
+            background: var(--blue); color: #ffffff;
+        }
+        .btn-outline {
+            background: #ffffff; color: var(--text-soft); border: 2px solid var(--border-light);
+        }
+        .btn-outline:hover:not(:disabled) { border-color: var(--yellow); background: var(--bg-soft); }
+
+        /* Input Section */
+        .card {
+            background: var(--bg-soft); border: 2px solid var(--border-light);
+            border-radius: 20px; padding: 18px; margin-bottom: 18px; text-align: left;
+        }
+        .card-title {
+            font-family: 'Baloo 2', sans-serif; font-size: 16px; font-weight: 800;
+            margin-bottom: 10px; color: var(--text);
+        }
+        .single-add-row {
+            display: flex; gap: 10px; margin-bottom: 12px;
+        }
+        input[type="text"], textarea {
+            width: 100%; border: 2px solid var(--border-light); border-radius: 14px;
+            padding: 12px 14px; font-family: 'Fredoka', sans-serif; font-size: 15px;
+            background: #ffffff; color: var(--text); transition: border-color 0.2s;
+        }
+        input[type="text"]:focus, textarea:focus {
+            outline: none; border-color: var(--yellow);
+        }
+        textarea { min-height: 76px; resize: vertical; margin-bottom: 10px; }
+
+        /* Lists Grid */
+        .lists-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+        }
+        .list-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 10px; gap: 8px;
+        }
+        .name-chips {
+            display: flex; flex-wrap: wrap; gap: 8px; min-height: 44px;
+        }
+        .chip {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: #ffffff; border: 2px solid var(--border-light);
+            border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600;
+        }
+        .chip.done {
+            background: #f3f4f6; color: var(--text-muted); border-style: dashed;
+        }
+        .chip-btn {
+            background: none; border: none; cursor: pointer; font-size: 13px;
+            font-weight: 800; color: var(--red); line-height: 1; padding: 0 2px;
+        }
+        .chip-btn.restore { color: var(--blue-dark); }
+        .empty-note { font-size: 13px; color: var(--text-light); font-style: italic; }
+
+        .bottom-nav { margin-top: 14px; text-align: center; }
+        .site-footer {
+            position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+            font-size: 11px; color: var(--text-light); letter-spacing: 1px;
+            text-transform: uppercase; padding: 5px 14px;
+            background: rgba(255, 255, 255, 0.9); border: 1px solid var(--border-light);
+            border-radius: 999px;
+        }
+
+        @media (max-width: 640px) {
+            .container { padding: 22px 16px; border-radius: 22px; }
+            .shuffle-display { font-size: 30px; min-height: 72px; }
+            .action-row, .lists-grid { grid-template-columns: 1fr; }
+            .single-add-row { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="confetti-layer" id="confetti-layer"></div>
+
+    <main class="container">
+        <div class="top-bar">
+            <div class="title-wrap">
+                <h1>🎲 Acak Giliran Siswa</h1>
+                <p>Sesi Speaking BIPA Kids · Shuffle &amp; Hapus Giliran</p>
+            </div>
+            <div class="count-pill" id="count-pill">Aktif: 0 · Sudah: 0</div>
+        </div>
+
+        <section class="spotlight-box">
+            <div class="spotlight-status" id="spotlight-status">Siap mengacak giliran</div>
+            <div class="shuffle-display" id="shuffle-display">-</div>
+
+            <div class="action-row">
+                <button type="button" class="btn btn-shuffle" id="btn-shuffle" onclick="startShuffle()">
+                    🔀 Acak Nama
+                </button>
+                <button type="button" class="btn btn-remove-picked" id="btn-remove-picked" onclick="removePickedStudent()" disabled>
+                    🗑️ Hapus Nama Keluar
+                </button>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-title">➕ Input Nama Siswa</div>
+            <div class="single-add-row">
+                <input type="text" id="inp-single-name" placeholder="Ketik 1 nama siswa lalu tekan Tambah..." onkeydown="if(event.key==='Enter') addSingleStudent()">
+                <button type="button" class="btn btn-small btn-blue" onclick="addSingleStudent()">+ Tambah</button>
+            </div>
+            <textarea id="inp-bulk-names" placeholder="Atau tempel banyak nama sekaligus (satu nama per baris atau pisahkan dengan koma)..."></textarea>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-small btn-shuffle" onclick="loadBulkStudents()">📥 Muat Daftar Nama</button>
+                <button type="button" class="btn btn-small btn-outline" onclick="clearAllData()">🧹 Kosongkan Semua</button>
+            </div>
+        </section>
+
+        <section class="lists-grid">
+            <div class="card" style="margin-bottom:0;">
+                <div class="list-header">
+                    <span class="card-title" style="margin-bottom:0;">⏳ Antrean Aktif</span>
+                </div>
+                <div class="name-chips" id="active-list"></div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+                <div class="list-header">
+                    <span class="card-title" style="margin-bottom:0;">✅ Sudah Giliran</span>
+                    <button type="button" class="btn btn-small btn-outline" onclick="resetDoneStudents()">🔄 Reset</button>
+                </div>
+                <div class="name-chips" id="done-list"></div>
+            </div>
+        </section>
+
+        <div class="bottom-nav">
+            <a href="./" class="btn btn-small btn-outline">← Kembali ke Daily Activities</a>
+        </div>
+    </main>
+
+    <footer class="site-footer">Created by Tutor Bahasa 2026</footer>
+
+    <script>
+        const STORAGE_KEY = 'bipa_turn_picker_v1';
+        let activeStudents = [];
+        let doneStudents = [];
+        let currentPicked = null;
+        let isShuffling = false;
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTick(freq = 640) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.value = freq;
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.14, now + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now);
+            o.stop(now + 0.08);
+        }
+        function playWinFanfare() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'triangle';
+                o.frequency.value = f;
+                g.gain.setValueAtTime(0.001, now + i * 0.08);
+                g.gain.linearRampToValueAtTime(0.24, now + i * 0.08 + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start(now + i * 0.08);
+                o.stop(now + i * 0.08 + 0.28);
+            });
+        }
+        function burstConfetti() {
+            const layer = document.getElementById('confetti-layer');
+            const icons = ['⭐', '🌟', '✨', '🎉', '🐝'];
+            for (let i = 0; i < 14; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti';
+                el.innerText = icons[Math.floor(Math.random() * icons.length)];
+                el.style.left = `${20 + Math.random() * 60}%`;
+                el.style.top = `${15 + Math.random() * 20}%`;
+                el.style.animationDelay = `${Math.random() * 0.25}s`;
+                layer.appendChild(el);
+                setTimeout(() => el.remove(), 1600);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ activeStudents, doneStudents }));
+            } catch (e) {}
+        }
+        function loadState() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+                if (raw && Array.isArray(raw.activeStudents) && Array.isArray(raw.doneStudents)) {
+                    activeStudents = raw.activeStudents;
+                    doneStudents = raw.doneStudents;
+                }
+            } catch (e) {}
+            renderAll();
+        }
+
+        function addSingleStudent() {
+            const inp = document.getElementById('inp-single-name');
+            const name = inp.value.trim();
+            if (!name) return;
+            activeStudents.push(name);
+            inp.value = '';
+            inp.focus();
+            saveState();
+            renderAll();
+        }
+
+        function loadBulkStudents() {
+            const ta = document.getElementById('inp-bulk-names');
+            const names = ta.value
+                .split(/[\n,]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+            if (!names.length) return;
+            activeStudents = names;
+            doneStudents = [];
+            currentPicked = null;
+            document.getElementById('shuffle-display').innerText = '-';
+            document.getElementById('shuffle-display').classList.remove('picked');
+            document.getElementById('spotlight-status').innerText = 'Daftar baru dimuat · Siap diacak';
+            ta.value = '';
+            saveState();
+            renderAll();
+        }
+
+        function removePickedStudent() {
+            if (!currentPicked || isShuffling) return;
+            const idx = activeStudents.indexOf(currentPicked);
+            if (idx !== -1) {
+                activeStudents.splice(idx, 1);
+            }
+            if (!doneStudents.includes(currentPicked)) {
+                doneStudents.push(currentPicked);
+            }
+            currentPicked = null;
+            const disp = document.getElementById('shuffle-display');
+            disp.innerText = '-';
+            disp.classList.remove('picked');
+            document.getElementById('spotlight-status').innerText = 'Nama keluar dihapus dari antrean';
+            saveState();
+            renderAll();
+        }
+
+        function removeActiveByIndex(idx) {
+            if (isShuffling) return;
+            const removed = activeStudents.splice(idx, 1)[0];
+            if (currentPicked === removed) {
+                currentPicked = null;
+                const disp = document.getElementById('shuffle-display');
+                disp.innerText = '-';
+                disp.classList.remove('picked');
+            }
+            saveState();
+            renderAll();
+        }
+
+        function restoreDoneByIndex(idx) {
+            if (isShuffling) return;
+            const [restored] = doneStudents.splice(idx, 1);
+            if (restored) activeStudents.push(restored);
+            saveState();
+            renderAll();
+        }
+
+        function resetDoneStudents() {
+            if (isShuffling) return;
+            activeStudents = [...activeStudents, ...doneStudents];
+            doneStudents = [];
+            currentPicked = null;
+            const disp = document.getElementById('shuffle-display');
+            disp.innerText = '-';
+            disp.classList.remove('picked');
+            document.getElementById('spotlight-status').innerText = 'Semua giliran direset';
+            saveState();
+            renderAll();
+        }
+
+        function clearAllData() {
+            if (isShuffling) return;
+            activeStudents = [];
+            doneStudents = [];
+            currentPicked = null;
+            const disp = document.getElementById('shuffle-display');
+            disp.innerText = '-';
+            disp.classList.remove('picked');
+            document.getElementById('spotlight-status').innerText = 'Daftar kosong · Silakan input nama';
+            saveState();
+            renderAll();
+        }
+
+        function startShuffle() {
+            if (isShuffling) return;
+            if (!activeStudents.length) {
+                document.getElementById('spotlight-status').innerText = 'Tidak ada siswa di antrean aktif!';
+                return;
+            }
+            if (activeStudents.length === 1) {
+                currentPicked = activeStudents[0];
+                const disp = document.getElementById('shuffle-display');
+                disp.innerText = currentPicked;
+                disp.classList.add('picked');
+                document.getElementById('spotlight-status').innerText = 'Giliran Terakhir!';
+                playWinFanfare();
+                burstConfetti();
+                updateButtons();
+                return;
+            }
+
+            isShuffling = true;
+            currentPicked = null;
+            updateButtons();
+
+            const disp = document.getElementById('shuffle-display');
+            const statusEl = document.getElementById('spotlight-status');
+            disp.classList.remove('picked');
+            disp.classList.add('shuffling');
+            statusEl.innerText = 'Mengacak nama...';
+
+            const totalSteps = 16;
+            let step = 0;
+
+            function tick() {
+                const candidate = activeStudents[Math.floor(Math.random() * activeStudents.length)];
+                disp.innerText = candidate;
+                playTick(560 + step * 25);
+                step++;
+
+                if (step < totalSteps) {
+                    const delay = 65 + Math.pow(step / totalSteps, 2) * 160;
+                    setTimeout(tick, delay);
+                } else {
+                    const finalName = activeStudents[Math.floor(Math.random() * activeStudents.length)];
+                    currentPicked = finalName;
+                    disp.innerText = finalName;
+                    disp.classList.remove('shuffling');
+                    disp.classList.add('picked');
+                    statusEl.innerText = 'Giliran Terpilih!';
+                    isShuffling = false;
+                    playWinFanfare();
+                    burstConfetti();
+                    updateButtons();
+                }
+            }
+            tick();
+        }
+
+        function updateButtons() {
+            document.getElementById('btn-shuffle').disabled = isShuffling || activeStudents.length === 0;
+            document.getElementById('btn-remove-picked').disabled = isShuffling || !currentPicked;
+        }
+
+        function renderAll() {
+            document.getElementById('count-pill').innerText = `Aktif: ${activeStudents.length} · Sudah: ${doneStudents.length}`;
+
+            const activeEl = document.getElementById('active-list');
+            if (!activeStudents.length) {
+                activeEl.innerHTML = '<span class="empty-note">Belum ada nama di antrean.</span>';
+            } else {
+                activeEl.innerHTML = activeStudents.map((name, i) => `
+                    <span class="chip">
+                        <span>${name}</span>
+                        <button type="button" class="chip-btn" title="Hapus dari antrean" onclick="removeActiveByIndex(${i})">✕</button>
+                    </span>
+                `).join('');
+            }
+
+            const doneEl = document.getElementById('done-list');
+            if (!doneStudents.length) {
+                doneEl.innerHTML = '<span class="empty-note">Belum ada yang keluar.</span>';
+            } else {
+                doneEl.innerHTML = doneStudents.map((name, i) => `
+                    <span class="chip done">
+                        <span>${name}</span>
+                        <button type="button" class="chip-btn restore" title="Kembalikan ke antrean" onclick="restoreDoneByIndex(${i})">↩</button>
+                    </span>
+                `).join('');
+            }
+
+            updateButtons();
+        }
+
+        window.addEventListener('load', loadState);
+    </script>
+</body>
+</html>
